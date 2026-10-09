@@ -1,14 +1,14 @@
 === Olymp Tools ===
 Contributors: olympagency
-Tags: google reviews, geolocation, shortcodes, ai disclosure, marketing
+Tags: google tag manager, consent mode, google reviews, geolocation, ai disclosure
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Standalone marketing tools: Google Reviews shortcodes, GDPR-friendly visitor-location shortcodes and an AI-image disclosure marker.
+Marketing tools: Google Tag Manager with Consent Mode (Complianz), Google Reviews and visitor-location shortcodes, AI-image disclosure.
 
 == Description ==
 
@@ -35,9 +35,19 @@ Lookups are 100% local against a DB-IP Lite City database stored on your server 
 
 The mark is stored with the image in the library — never baked into the image file — so the badge is configured once and applies everywhere. Rendering is client-side on the final DOM, so it works with any theme or page builder and behind full-page caching.
 
+**Google Tag Manager** — Load your Google Tag Manager container and pass the consent visitors give in your cookie banner plugin on to Google Consent Mode v2:
+
+* Choose the consent source: currently Complianz, or "None" if your banner plugin sends Consent Mode itself.
+* Sends the consent default (everything denied except strictly necessary storage) at the very top of `<head>`, followed by the container.
+* Applies a returning visitor's stored choice before any Google tag runs — no race against the load time of the consent banner.
+* Picks up accepting, rejecting and withdrawing consent on the current page immediately.
+* No consent logic in the container, no Complianz Script Center entries and no separate GTM plugin needed.
+
+The consent part only reads the banner plugin's consent cookies in the visitor's browser. Disabled by default.
+
 == External services ==
 
-Olymp Tools connects to two external services, each used by one tool only. Nothing is contacted until you set up and use the tool in question. The AI-Image Marker makes no external connections.
+Olymp Tools connects to three external services, each used by one tool only. Nothing is contacted until you set up and use the tool in question. The AI-Image Marker makes no external connections.
 
 = Google Places API (Google Reviews tool) =
 
@@ -61,6 +71,17 @@ The Visitor Location tool needs the free "IP to City Lite" database from DB-IP t
 * **Terms of service:** [https://db-ip.com/tos.php](https://db-ip.com/tos.php)
 * **Privacy policy:** [https://db-ip.com/privacy.php](https://db-ip.com/privacy.php)
 
+= Google Tag Manager (Google Tag Manager tool) =
+
+The Google Tag Manager tool loads the Google Tag Manager container you configure, so the tags you manage there (e.g. Google Analytics, Google Ads) can run on your site.
+
+* **What is sent:** when a page is viewed, the visitor's browser loads the container script from Google, which transmits the standard data of any web request (the visitor's IP address, user agent and the page URL) and your container ID. What the tags inside the container send afterwards depends on how you configure them in Google Tag Manager; Google tags receive the visitor's consent state via Google Consent Mode and respect it.
+* **When:** on every page view, only while the tool is enabled and a container ID is entered under **Olymp Tools > Google Tag Manager**. Without a container ID, no connection to Google is made.
+* **Endpoints:** `https://www.googletagmanager.com/gtm.js` (and `https://www.googletagmanager.com/ns.html` for visitors without JavaScript)
+* **Provider:** Google LLC — Google Tag Manager
+* **Terms of service:** [https://marketingplatform.google.com/about/analytics/tag-manager/use-policy/](https://marketingplatform.google.com/about/analytics/tag-manager/use-policy/) and [https://policies.google.com/terms](https://policies.google.com/terms)
+* **Privacy policy:** [https://policies.google.com/privacy](https://policies.google.com/privacy)
+
 == Installation ==
 
 1. Upload the `olymp-tools` folder to the `/wp-content/plugins/` directory, or install directly through the WordPress plugin screen.
@@ -81,7 +102,18 @@ Enter a Google Places API key and your business's Place ID under **Olymp Tools >
 
 Yes. Visitor Location resolves the visitor's city/region/country entirely on your own server using a locally-stored DB-IP Lite City database. The visitor's IP address never leaves your site, and no third-party geolocation API is called at request time. Use shortcodes like `[olymp_visitor_city default="your area"]` for location-personalised copy.
 
+= Which cookie banner plugins does the Google Tag Manager tool support? =
+
+Currently Complianz; more can be added. Choose the consent source on the tool's page. With "None", the tool sends no Consent Mode signals and only loads the container — use this if your banner plugin sends Google Consent Mode itself; the container is then placed later in `<head>` so that plugin's consent default comes first.
+
+= Does the Google Tag Manager tool need Complianz? =
+
+Only if Complianz is the selected consent source. Without Complianz the consent default (denied) is still sent first, but visitors cannot give consent: the tool reads the choice from the Complianz cookies. In Complianz, answer "Yes, but not with one of the above services" under Wizard → Consent → Statistics, so Complianz neither adds its own GTM snippet nor its own Consent Mode. Do not run another GTM plugin at the same time.
+
 == Changelog ==
+
+= 1.1.0 =
+* New tool: Google Tag Manager. Loads your Google Tag Manager container and passes the consent visitors give in the cookie banner on to Google Consent Mode v2 (consent source selectable: Complianz or none): sends the consent default at the top of `<head>`, applies a returning visitor's stored choice before any Google tag runs, and picks up accepting, rejecting and withdrawing consent on the current page. Disabled by default.
 
 = 1.0.0 =
 * Olymp Tools extracted from SparkPlus into its own plugin. Includes Google Reviews, Visitor Location and AI-Image Marker, unchanged in behaviour; settings are shared with the previously bundled version.
@@ -91,6 +123,9 @@ Yes. Visitor Location resolves the visitor's city/region/country entirely on you
 * Visitor Location: test IPs are previewed through a form on the tool's admin page; the `?test_ip=` override on the front end has been removed.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Adds the Google Tag Manager tool with Consent Mode support for Complianz (disabled by default). Existing tools and settings are unchanged.
 
 = 1.0.0 =
 First standalone release. Coming from SparkPlus's bundled Olymp Tools? Install this plugin and update SparkPlus — your settings are kept.

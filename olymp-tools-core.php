@@ -243,11 +243,13 @@ function olymp_tools_init() {
     require_once __DIR__ . '/tools/google-reviews/google-reviews.php';
     require_once __DIR__ . '/tools/visitor-location/visitor-location.php';
     require_once __DIR__ . '/tools/ai-image-marker/ai-image-marker.php';
+    require_once __DIR__ . '/tools/google-tag-manager/google-tag-manager.php';
 
     $olymp_tools = new Olymp_Tools();
     $olymp_tools->register( new Olymp_Tool_Google_Reviews() );
     $olymp_tools->register( new Olymp_Tool_Visitor_Location() );
     $olymp_tools->register( new Olymp_Tool_AI_Image_Marker() );
+    $olymp_tools->register( new Olymp_Tool_Google_Tag_Manager() );
     $olymp_tools->init();
 
     return $olymp_tools;
