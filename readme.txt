@@ -4,7 +4,7 @@ Tags: google tag manager, consent mode, google reviews, geolocation, ai disclosu
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,7 +12,7 @@ Marketing tools: Google Tag Manager with Consent Mode (Complianz), Google Review
 
 == Description ==
 
-Olymp Tools is a lightweight container for standalone marketing features. Each tool has its own submenu under the **Olymp Tools** admin menu. Use as much or as little as you need.
+Olymp Tools is a lightweight container for standalone marketing features. Each tool has its own submenu under the **Olymp Tools** admin menu. Use as much or as little as you need. A second menu, **Olymp Portal**, holds the tools for customers of the web agency Olymp Agency (see below).
 
 **Google Reviews** — Display your Google rating and review count anywhere via shortcodes:
 
@@ -45,9 +45,17 @@ The mark is stored with the image in the library — never baked into the image 
 
 The consent part only reads the banner plugin's consent cookies in the visitor's browser. Disabled by default.
 
+**Olymp Portal** (for customers of Olymp Agency) — Connect the site to the Olymp Portal, the customer portal of the web agency Olymp Agency, with the address and API key you receive from the agency (**Olymp Portal > Settings**). The portal tools use this connection:
+
+* **Lead Tracking** — Sends the entries of the Gravity Forms forms you select to the portal, where they appear as leads and can be marked as won or lost. Every hour the entries of the last 7 days are sent; "Sync now" sends everything from a chosen date, e.g. to transfer older entries once. The portal skips entries it already has, so nothing is stored twice. Spam and entries in the trash are never sent, of uploads only the file names; single fields can be left out per form. All forms are off by default. Requires Gravity Forms.
+* **Traffic** — Counts the visitors of the site for the portal: page views, time on page, scroll depth, where visitors come from, and conversions (clicks on phone, email and WhatsApp links, sent Gravity Forms forms). A small script reports straight from the visitor's browser to the portal — no cookies, nothing stored in the browser, no load on your server, works with page caches. Needs only the portal address, not the API key. Off by default; logged-in editors and administrators are not counted.
+* **Heartbeat** — Reports the state of the WordPress installation to the portal, so the agency sees when something needs attention: versions of WordPress, PHP and the database, available updates, plugins and themes, search engine visibility, debug settings, whether WP-Cron runs, and the state of the other portal tools. Every hour and a minute after changes; "Send now" also tests the connection. No personal data. Off by default.
+
+Without an Olymp Portal account these tools have no use; the tools in the **Olymp Tools** menu work without it.
+
 == External services ==
 
-Olymp Tools connects to three external services, each used by one tool only. Nothing is contacted until you set up and use the tool in question. The AI-Image Marker makes no external connections.
+Olymp Tools connects to four external services: Google, DB-IP and Google Tag Manager are each used by one tool, the Olymp Portal by the tools in the **Olymp Portal** menu. Nothing is contacted until you set up and use the tool in question. The AI-Image Marker makes no external connections.
 
 = Google Places API (Google Reviews tool) =
 
@@ -82,11 +90,44 @@ The Google Tag Manager tool loads the Google Tag Manager container you configure
 * **Terms of service:** [https://marketingplatform.google.com/about/analytics/tag-manager/use-policy/](https://marketingplatform.google.com/about/analytics/tag-manager/use-policy/) and [https://policies.google.com/terms](https://policies.google.com/terms)
 * **Privacy policy:** [https://policies.google.com/privacy](https://policies.google.com/privacy)
 
+= Olymp Portal (Lead Tracking tool) =
+
+The Lead Tracking tool sends form entries to the Olymp Portal, the customer portal of the web agency Olymp Agency, so the site owner can follow up on and evaluate inquiries there.
+
+* **What is sent:** for each entry of the forms selected under **Olymp Portal > Lead Tracking**: the entry ID, the time of submission, the form title, the URL of the page the form was sent from, and every field not deselected on that page with its label, field type and the value the visitor entered (for example name, email address, phone number and message; of uploaded files only the file name). Each request also carries your site's domain and the API key entered under **Olymp Portal > Settings**, along with the standard data of any HTTP request made by your server (its IP address and the WordPress user agent). Spam and entries in the trash are not sent.
+* **When:** only from your server, never from the visitor's browser — once an hour while at least one form is selected (the entries of the last 7 days), and when you click **Sync now** (the entries from the chosen date).
+* **Endpoint:** `{portal address}/api/olymp-tools/leads` — the portal address you enter under **Olymp Portal > Settings**; nothing is sent while it is empty.
+* **Provider:** Olymp Agency
+* **Terms of service:** [https://olympagency.com/agb/](https://olympagency.com/agb/)
+* **Privacy policy:** [https://olympagency.com/datenschutz/](https://olympagency.com/datenschutz/)
+
+= Olymp Portal (Traffic tool) =
+
+The Traffic tool counts the visitors of the site in the Olymp Portal, the customer portal of the web agency Olymp Agency, so the site owner sees there which pages are read, how visitors find the site and which visits lead to an inquiry.
+
+* **What is sent:** while **Count the visitors of this site** is on under **Olymp Portal > Traffic**, a script on every page sends from the visitor's browser: the address of the page, the address of the page the visitor came from (referrer), the screen width and number of touch points, a random ID of the page view, and — when the visitor leaves the page or switches tabs — how long the page was visible and how far it was scrolled; for clicks on phone, email and WhatsApp links the link, for sent Gravity Forms forms the form title. Like every request from a browser, it also carries the visitor's IP address and user agent. The portal keeps of the page address only the path and the campaign parameters (utm_*), derives browser, operating system and approximate location (country, region, city) from IP address and user agent, and stores neither of them; visitors are counted by an identifier that changes daily. The script sets no cookies and stores nothing in the browser. Not sent for logged-in editors and administrators (unless enabled), in previews and in the Customizer.
+* **When:** on every page view, from the visitor's browser (navigator.sendBeacon), never from your server.
+* **Endpoint:** `{portal address}/api/olymp-tools/p` — the portal address you enter under **Olymp Portal > Settings**; nothing is sent while it is empty.
+* **Provider:** Olymp Agency
+* **Terms of service:** [https://olympagency.com/agb/](https://olympagency.com/agb/)
+* **Privacy policy:** [https://olympagency.com/datenschutz/](https://olympagency.com/datenschutz/)
+
+= Olymp Portal (Heartbeat tool) =
+
+The Heartbeat tool reports the state of the WordPress installation to the Olymp Portal, the customer portal of the web agency Olymp Agency, so the agency sees there when the site needs maintenance.
+
+* **What is sent:** while **Report the state of this site to the Olymp Portal** is on under **Olymp Portal > Heartbeat**: the site's address (home URL) and WordPress address; the WordPress version and available update, language, time zone, search engine visibility, permalink structure, the debug and file editing settings, when the oldest pending WP-Cron event was due and how many are due, and the number of administrators; every installed plugin and theme with name, version, whether it is active, available update and whether it is updated automatically, must-use plugins and drop-ins by name; PHP and database version, web server software and memory limits; the version of Olymp Tools and the state of its Lead Tracking (number of forms selected, time and result of the last sync) and Traffic tools (on or off). Each request also carries the API key entered under **Olymp Portal > Settings**, along with the standard data of any HTTP request made by your server (its IP address and the WordPress user agent). No user names, email addresses or content are sent.
+* **When:** only from your server, never from the visitor's browser — once an hour, a minute after updates, activated, deactivated or deleted plugins, another theme or changed search engine visibility or permalinks, when the tool is switched on, and when you click **Send now**. Switched off, nothing is sent.
+* **Endpoint:** `{portal address}/api/olymp-tools/heartbeat` — the portal address you enter under **Olymp Portal > Settings**; nothing is sent while address or API key is empty.
+* **Provider:** Olymp Agency
+* **Terms of service:** [https://olympagency.com/agb/](https://olympagency.com/agb/)
+* **Privacy policy:** [https://olympagency.com/datenschutz/](https://olympagency.com/datenschutz/)
+
 == Installation ==
 
 1. Upload the `olymp-tools` folder to the `/wp-content/plugins/` directory, or install directly through the WordPress plugin screen.
 2. Activate the plugin through the **Plugins** menu in WordPress.
-3. Open the **Olymp Tools** admin menu and configure the tools you want to use.
+3. Open the **Olymp Tools** admin menu and configure the tools you want to use. Customers of Olymp Agency set up the portal connection under **Olymp Portal > Settings**.
 
 == Frequently Asked Questions ==
 
@@ -110,7 +151,31 @@ Currently Complianz; more can be added. Choose the consent source on the tool's 
 
 Only if Complianz is the selected consent source. Without Complianz the consent default (denied) is still sent first, but visitors cannot give consent: the tool reads the choice from the Complianz cookies. In Complianz, answer "Yes, but not with one of the above services" under Wizard → Consent → Statistics, so Complianz neither adds its own GTM snippet nor its own Consent Mode. Do not run another GTM plugin at the same time.
 
+= What is the Olymp Portal menu? =
+
+The tools in the **Olymp Portal** menu send data to the customer portal of the web agency Olymp Agency and need an API key from the agency. If you are not a customer of Olymp Agency, ignore this menu — nothing is sent unless the portal address is set and a tool is switched on (Lead Tracking: the key and at least one form; Traffic: **Count the visitors of this site**; Heartbeat: the key and **Report the state of this site to the Olymp Portal**).
+
+= Which form plugins does Lead Tracking support? =
+
+Gravity Forms. Select the forms whose entries are leads (e.g. contact and quote forms) under **Olymp Portal > Lead Tracking**; the page shows for each form which fields the portal files as name, email, phone and message and which it keeps as further details. Fields deselected there are never sent, e.g. to transfer only a few fields of a long multi-page form.
+
+= How does Traffic recognize a sent form? =
+
+By the form's confirmation: a confirmation message appearing on the page (with or without AJAX), or a thank-you page on the same site opened right after the form. **Olymp Portal > Traffic** shows for every active Gravity Forms form how it is recognized. Redirects to the home page or to another website can't be recognized.
+
+= Traffic counts fewer visitors with my caching plugin. Why? =
+
+Some optimization plugins delay all JavaScript until the visitor scrolls or clicks (e.g. "Delay JavaScript execution" in WP Rocket); visitors who leave without doing so are then never counted. Exclude the script `olymp-tools/tools/traffic/assets/traffic.js` from delaying — the Traffic page shows its full path.
+
 == Changelog ==
+
+= 1.2.0 =
+* New admin menu **Olymp Portal** for customers of the web agency Olymp Agency: connect the site to the Olymp Portal with the portal address and API key under **Olymp Portal > Settings**. Without a portal account, nothing in this menu sends anything.
+* New tool: Lead Tracking. Sends the entries of the Gravity Forms forms you select to the Olymp Portal — every hour the entries of the last 7 days, "Sync now" everything from a chosen date. Spam and trashed entries are never sent; single fields can be left out per form. Off by default; requires Gravity Forms.
+* New tool: Traffic. Cookieless visitor statistics for the Olymp Portal: page views, time on page, scroll depth, referrers and campaigns, and conversions (clicks on phone, email and WhatsApp links, sent Gravity Forms forms). Reports straight from the visitor's browser — no cookies, no load on your server, works behind page caches. Off by default; logged-in editors and administrators are not counted.
+* New tool: Heartbeat. Reports the state of the WordPress installation to the Olymp Portal every hour and a minute after changes: versions, available updates, plugins and themes, search engine visibility, debug settings and WP-Cron. No personal data. Off by default.
+* Scheduled tasks are removed when the plugin is deactivated.
+* The tools in the **Olymp Tools** menu and their settings are unchanged.
 
 = 1.1.0 =
 * New tool: Google Tag Manager. Loads your Google Tag Manager container and passes the consent visitors give in the cookie banner on to Google Consent Mode v2 (consent source selectable: Complianz or none): sends the consent default at the top of `<head>`, applies a returning visitor's stored choice before any Google tag runs, and picks up accepting, rejecting and withdrawing consent on the current page. Disabled by default.
@@ -123,6 +188,9 @@ Only if Complianz is the selected consent source. Without Complianz the consent 
 * Visitor Location: test IPs are previewed through a form on the tool's admin page; the `?test_ip=` override on the front end has been removed.
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+Adds the Olymp Portal menu with Lead Tracking, Traffic and Heartbeat for customers of Olymp Agency (all off by default). Existing tools and settings are unchanged.
 
 = 1.1.0 =
 Adds the Google Tag Manager tool with Consent Mode support for Complianz (disabled by default). Existing tools and settings are unchanged.

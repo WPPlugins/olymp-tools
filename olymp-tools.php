@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Olymp Tools
- * Description: Standalone marketing tools — Google Tag Manager with Consent Mode for Complianz, Google Reviews shortcodes, local visitor-location shortcodes and an AI-image disclosure marker.
- * Version: 1.1.0
+ * Description: Standalone marketing tools — Google Tag Manager with Consent Mode for Complianz, Google Reviews shortcodes, local visitor-location shortcodes and an AI-image disclosure marker. Plus lead tracking, cookieless visitor statistics and a heartbeat reporting the site's state for customers of the Olymp Portal.
+ * Version: 1.2.0
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: olympagency
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Define plugin constants
-define( 'OLYMP_TOOLS_VERSION', '1.1.0' );
+define( 'OLYMP_TOOLS_VERSION', '1.2.0' );
 define( 'OLYMP_TOOLS_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'OLYMP_TOOLS_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'OLYMP_TOOLS_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
@@ -34,6 +34,20 @@ define( 'OLYMP_TOOLS_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
  * admin to update SparkPlus.
  */
 add_action( 'plugins_loaded', 'olymp_tools_bootstrap', 5 );
+
+register_deactivation_hook( __FILE__, 'olymp_tools_deactivate' );
+
+/**
+ * Stop scheduled work on deactivation (the Lead Tracking tool's hourly sync, the
+ * Heartbeat tool's hourly report and a pending report after a change; they are
+ * scheduled again on the next admin page view after reactivation). The heartbeat
+ * sends nothing on deactivation.
+ */
+function olymp_tools_deactivate() {
+    wp_clear_scheduled_hook( 'olymp_tools_leads_sync' );
+    wp_clear_scheduled_hook( 'olymp_tools_heartbeat' );
+    wp_clear_scheduled_hook( 'olymp_tools_heartbeat_soon' );
+}
 
 function olymp_tools_bootstrap() {
     if ( interface_exists( 'Olymp_Tool', false ) || function_exists( 'olymp_tools_init' ) ) {

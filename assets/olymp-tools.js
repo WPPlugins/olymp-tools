@@ -2,8 +2,9 @@
  * Olymp Tools — shared admin JS
  *
  * Handles AJAX form saving (.olymp-tools-form) and copy-to-clipboard
- * (.olymp-tools-copy) for every Olymp Tools page. Relies on the localized
- * `olympTools` object (ajaxUrl, nonce, strings).
+ * (.olymp-tools-copy) for every Olymp Tools and Olymp Portal page. Relies on
+ * the localized `olympTools` object (ajaxUrl, saveAction of the page's menu,
+ * nonce, strings).
  */
 (function ($) {
     'use strict';
@@ -18,7 +19,7 @@
             var $status = $form.find('.olymp-tools-save-status');
 
             var payload = $form.serializeArray();
-            payload.push({ name: 'action', value: 'olymp_tools_save' });
+            payload.push({ name: 'action', value: olympTools.saveAction });
             payload.push({ name: 'tool',   value: $form.data('tool') });
             payload.push({ name: 'nonce',  value: olympTools.nonce });
 

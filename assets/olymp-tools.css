@@ -23,3 +23,48 @@
 .olymp-tools-shortcodes td {
     vertical-align: middle;
 }
+
+.olymp-tools-leads-forms {
+    max-width: 960px;
+}
+.olymp-tools-leads-rejected {
+    list-style: disc;
+    margin: 6px 0 0 18px;
+}
+.olymp-tools-leads-fields {
+    margin: 6px 0 0;
+}
+.olymp-tools-leads-fields li {
+    margin-bottom: 2px;
+}
+.olymp-tools-leads-fields .olymp-tools-leads-page {
+    margin-top: 10px;
+    font-weight: 600;
+}
+.olymp-tools-leads-fields .olymp-tools-leads-section {
+    margin-top: 6px;
+    color: #646970;
+}
+.olymp-tools-leads-field-actions {
+    margin: 6px 0 0;
+}
+.olymp-tools-leads-error { color: #d63638; }
+
+.olymp-tools-traffic-forms {
+    max-width: 960px;
+}
+.olymp-tools-traffic-list {
+    list-style: disc;
+    margin-left: 18px;
+}
+.olymp-tools-traffic-rules {
+    margin: 0;
+}
+.olymp-tools-traffic-warning { color: #996800; }
+
+.olymp-tools-heartbeat-list {
+    list-style: disc;
+    margin-left: 18px;
+    max-width: 960px;
+}
+.olymp-tools-heartbeat-problem { color: #d63638; }

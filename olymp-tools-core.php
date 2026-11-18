@@ -4,14 +4,17 @@
  *
  * A lightweight, pluggable container for standalone side-features. Each
  * feature ("tool") is a class implementing the Olymp_Tool contract and
- * registered with the manager, which exposes them under a dedicated top-level
- * "Olymp Tools" admin menu — one submenu per tool.
+ * registered with a manager, which exposes them under its own top-level admin
+ * menu — one submenu per tool. There are two managers:
+ *   - "Olymp Tools": standalone tools anyone can use;
+ *   - "Olymp Portal": tools that send data to the Olymp Portal of Olymp Agency
+ *     and need its API key. The menu opens with the portal settings.
  *
  * To add a new tool:
  *   1. Create a class implementing Olymp_Tool in its own folder under tools/
  *      (tools/your-tool/your-tool.php, plus page template and assets/ there).
- *   2. require_once it and call $olymp_tools->register( new Your_Tool() ) in
- *      olymp_tools_init() at the bottom of this file.
+ *   2. require_once it and register it with $olymp_tools (or $olymp_portal)
+ *      in olymp_tools_init() at the bottom of this file.
  * It gets its own submenu automatically — nothing else needs to change.
  */
 
@@ -61,14 +64,47 @@ interface Olymp_Tool {
  */
 class Olymp_Tools {
 
-    const MENU_SLUG  = 'olymp-tools';
-    const MENU_TITLE = 'Olymp Tools'; // Brand label — change here to rename the menu.
-    const CAPABILITY = 'manage_options';
-    const NONCE      = 'olymp_tools_nonce';
-    const VERSION    = '1.0.2';        // Asset cache-busting version for the framework.
+    const MENU_SLUG         = 'olymp-tools';
+    const MENU_TITLE        = 'Olymp Tools'; // Brand label — change here to rename the menu.
+    const PORTAL_MENU_SLUG  = 'olymp-portal';
+    const PORTAL_MENU_TITLE = 'Olymp Portal'; // Brand label of the portal tools' menu.
+    const CAPABILITY        = 'manage_options';
+    const NONCE             = 'olymp_tools_nonce';
+    const VERSION           = '1.0.6';        // Asset cache-busting version for the framework.
 
     /** @var Olymp_Tool[] Keyed by tool id. */
     private $tools = array();
+
+    /** @var string */
+    private $menu_slug;
+
+    /** @var string */
+    private $menu_title;
+
+    /** @var string */
+    private $icon;
+
+    /** @var int */
+    private $position;
+
+    /** @var bool */
+    private $overview;
+
+    /**
+     * @param string $menu_slug  Slug of the top-level menu; tool pages get "{slug}-{tool id}".
+     * @param string $menu_title Label of the top-level menu (brand name, not translated).
+     * @param string $icon       Dashicon of the top-level menu.
+     * @param int    $position   Position in the admin menu.
+     * @param bool   $overview   Whether the menu opens with an overview of its tools; otherwise
+     *                           it opens with the first registered tool, under the menu's slug.
+     */
+    public function __construct( $menu_slug = self::MENU_SLUG, $menu_title = self::MENU_TITLE, $icon = 'dashicons-admin-tools', $position = 61, $overview = true ) {
+        $this->menu_slug  = $menu_slug;
+        $this->menu_title = $menu_title;
+        $this->icon       = $icon;
+        $this->position   = $position;
+        $this->overview   = $overview;
+    }
 
     /**
      * Register a side-feature module.
@@ -91,43 +127,56 @@ class Olymp_Tools {
         if ( is_admin() ) {
             add_action( 'admin_menu', array( $this, 'register_menus' ) );
             add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
-            add_action( 'wp_ajax_olymp_tools_save', array( $this, 'ajax_save' ) );
+            add_action( 'wp_ajax_' . $this->save_action(), array( $this, 'ajax_save' ) );
         }
     }
 
     /**
-     * Register the top-level "Olymp Tools" menu plus one submenu per tool.
+     * Register the top-level menu plus one submenu per tool.
      */
     public function register_menus() {
         if ( empty( $this->tools ) ) {
             return;
         }
 
+        $tools = $this->tools;
+
+        if ( $this->overview ) {
+            $landing_title = __( 'Overview', 'olymp-tools' );
+            $landing_label = $landing_title;
+            $landing_page  = array( $this, 'render_overview' );
+        } else {
+            $landing       = array_shift( $tools );
+            $landing_title = $landing->get_page_title();
+            $landing_label = $landing->get_menu_label();
+            $landing_page  = array( $landing, 'render_page' );
+        }
+
         add_menu_page(
-            self::MENU_TITLE,
-            self::MENU_TITLE,
+            $landing_title,
+            $this->menu_title,
             self::CAPABILITY,
-            self::MENU_SLUG,
-            array( $this, 'render_overview' ),
-            'dashicons-admin-tools',
-            61
+            $this->menu_slug,
+            $landing_page,
+            $this->icon,
+            $this->position
         );
 
-        // Relabel the auto-created first submenu (a duplicate of the parent)
-        // from "Olymp Tools" to "Overview".
+        // Relabel the auto-created first submenu (a duplicate of the parent),
+        // e.g. from "Olymp Tools" to "Overview".
         add_submenu_page(
-            self::MENU_SLUG,
-            __( 'Overview', 'olymp-tools' ),
-            __( 'Overview', 'olymp-tools' ),
+            $this->menu_slug,
+            $landing_title,
+            $landing_label,
             self::CAPABILITY,
-            self::MENU_SLUG,
-            array( $this, 'render_overview' )
+            $this->menu_slug,
+            $landing_page
         );
 
-        // One submenu per registered tool.
-        foreach ( $this->tools as $tool ) {
+        // One submenu per (further) registered tool.
+        foreach ( $tools as $tool ) {
             add_submenu_page(
-                self::MENU_SLUG,
+                $this->menu_slug,
                 $tool->get_page_title(),
                 $tool->get_menu_label(),
                 self::CAPABILITY,
@@ -144,7 +193,14 @@ class Olymp_Tools {
      * @return string e.g. 'olymp-tools-google-reviews'
      */
     private function tool_slug( $id ) {
-        return self::MENU_SLUG . '-' . $id;
+        return $this->menu_slug . '-' . $id;
+    }
+
+    /**
+     * @return string AJAX action of this menu's save endpoint, e.g. 'olymp_tools_save'.
+     */
+    private function save_action() {
+        return str_replace( '-', '_', $this->menu_slug ) . '_save';
     }
 
     /**
@@ -156,7 +212,7 @@ class Olymp_Tools {
         }
         ?>
         <div class="wrap">
-            <h1><?php echo esc_html( self::MENU_TITLE ); ?></h1>
+            <h1><?php echo esc_html( $this->menu_title ); ?></h1>
             <p class="description">
                 <?php esc_html_e( 'A collection of standalone marketing tools.', 'olymp-tools' ); ?>
             </p>
@@ -174,12 +230,12 @@ class Olymp_Tools {
     }
 
     /**
-     * Enqueue shared admin JS/CSS on the Olymp Tools pages (top-level + tool submenus).
+     * Enqueue shared admin JS/CSS on this menu's pages (top-level + tool submenus).
      *
      * @param string $hook Current admin page hook suffix.
      */
     public function enqueue_assets( $hook ) {
-        if ( strpos( $hook, self::MENU_SLUG ) === false ) {
+        if ( strpos( $hook, $this->menu_slug ) === false ) {
             return;
         }
 
@@ -199,17 +255,18 @@ class Olymp_Tools {
         );
 
         wp_localize_script( 'olymp-tools', 'olympTools', array(
-            'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-            'nonce'   => wp_create_nonce( self::NONCE ),
-            'saving'  => __( 'Saving...', 'olymp-tools' ),
-            'saved'   => __( 'Saved!', 'olymp-tools' ),
-            'error'   => __( 'Error saving settings.', 'olymp-tools' ),
-            'copied'  => __( 'Copied!', 'olymp-tools' ),
+            'ajaxUrl'    => admin_url( 'admin-ajax.php' ),
+            'saveAction' => $this->save_action(),
+            'nonce'      => wp_create_nonce( self::NONCE ),
+            'saving'     => __( 'Saving...', 'olymp-tools' ),
+            'saved'      => __( 'Saved!', 'olymp-tools' ),
+            'error'      => __( 'Error saving settings.', 'olymp-tools' ),
+            'copied'     => __( 'Copied!', 'olymp-tools' ),
         ) );
     }
 
     /**
-     * Shared AJAX save endpoint. Routes the POST to the addressed tool's save().
+     * AJAX save endpoint of this menu. Routes the POST to the addressed tool's save().
      */
     public function ajax_save() {
         check_ajax_referer( self::NONCE, 'nonce' );
@@ -235,15 +292,19 @@ class Olymp_Tools {
  *
  * To add a tool: require its file and register it here — nothing else changes.
  *
- * @return Olymp_Tools
+ * @return Olymp_Tools The manager of the standalone tools.
  */
 function olymp_tools_init() {
-    global $olymp_tools;
+    global $olymp_tools, $olymp_portal;
 
     require_once __DIR__ . '/tools/google-reviews/google-reviews.php';
     require_once __DIR__ . '/tools/visitor-location/visitor-location.php';
     require_once __DIR__ . '/tools/ai-image-marker/ai-image-marker.php';
     require_once __DIR__ . '/tools/google-tag-manager/google-tag-manager.php';
+    require_once __DIR__ . '/tools/portal-settings/portal-settings.php';
+    require_once __DIR__ . '/tools/lead-tracking/lead-tracking.php';
+    require_once __DIR__ . '/tools/traffic/traffic.php';
+    require_once __DIR__ . '/tools/heartbeat/heartbeat.php';
 
     $olymp_tools = new Olymp_Tools();
     $olymp_tools->register( new Olymp_Tool_Google_Reviews() );
@@ -251,6 +312,14 @@ function olymp_tools_init() {
     $olymp_tools->register( new Olymp_Tool_AI_Image_Marker() );
     $olymp_tools->register( new Olymp_Tool_Google_Tag_Manager() );
     $olymp_tools->init();
+
+    // Portal tools; the first one (the settings) is the menu's landing page.
+    $olymp_portal = new Olymp_Tools( Olymp_Tools::PORTAL_MENU_SLUG, Olymp_Tools::PORTAL_MENU_TITLE, 'dashicons-cloud', 62, false );
+    $olymp_portal->register( new Olymp_Tool_Portal_Settings() );
+    $olymp_portal->register( new Olymp_Tool_Lead_Tracking() );
+    $olymp_portal->register( new Olymp_Tool_Traffic() );
+    $olymp_portal->register( new Olymp_Tool_Heartbeat() );
+    $olymp_portal->init();
 
     return $olymp_tools;
 }
