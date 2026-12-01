@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Olymp Tools
  * Description: Standalone marketing tools — Google Tag Manager with Consent Mode for Complianz, Google Reviews shortcodes, local visitor-location shortcodes and an AI-image disclosure marker. Plus lead tracking, cookieless visitor statistics and a heartbeat reporting the site's state for customers of the Olymp Portal.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: olympagency
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Define plugin constants
-define( 'OLYMP_TOOLS_VERSION', '1.2.0' );
+define( 'OLYMP_TOOLS_VERSION', '1.3.0' );
 define( 'OLYMP_TOOLS_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'OLYMP_TOOLS_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 define( 'OLYMP_TOOLS_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );

@@ -8,7 +8,8 @@
  *   $settings_url (string)   URL of the portal settings page
  *   $gf_active    (bool)     whether Gravity Forms is active
  *   $forms        (array[])  active forms and how each is recognized as sent (see form_conversions())
- *   $script_path  (string)   path of the script, for caching plugins that delay JavaScript
+ *   $script_url   (string)   address of the portal's script (only its path without portal address), for
+ *                            caching plugins that delay JavaScript
  */
 
 // Exit if accessed directly
@@ -144,7 +145,7 @@ $olymp_traffic_active = $settings['enabled'] && '' !== $portal_url;
 
     <h2><?php esc_html_e( 'Caching and optimization plugins', 'olymp-tools' ); ?></h2>
     <p>
-        <?php esc_html_e( 'If a plugin delays JavaScript until the visitor interacts with the page (e.g. "Delay JavaScript execution" in WP Rocket), visitors who leave without scrolling or clicking are not counted. Exclude this script from delaying:', 'olymp-tools' ); ?>
-        <code><?php echo esc_html( $script_path ); ?></code>
+        <?php esc_html_e( 'The script is loaded from the Olymp Portal. If a plugin delays JavaScript until the visitor interacts with the page (e.g. "Delay JavaScript execution" in WP Rocket), visitors who leave without scrolling or clicking are not counted. Exclude this script from delaying:', 'olymp-tools' ); ?>
+        <code><?php echo esc_html( $script_url ); ?></code>
     </p>
 </div>

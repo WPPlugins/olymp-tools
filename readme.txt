@@ -4,7 +4,7 @@ Tags: google tag manager, consent mode, google reviews, geolocation, ai disclosu
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -48,7 +48,7 @@ The consent part only reads the banner plugin's consent cookies in the visitor's
 **Olymp Portal** (for customers of Olymp Agency) — Connect the site to the Olymp Portal, the customer portal of the web agency Olymp Agency, with the address and API key you receive from the agency (**Olymp Portal > Settings**). The portal tools use this connection:
 
 * **Lead Tracking** — Sends the entries of the Gravity Forms forms you select to the portal, where they appear as leads and can be marked as won or lost. Every hour the entries of the last 7 days are sent; "Sync now" sends everything from a chosen date, e.g. to transfer older entries once. The portal skips entries it already has, so nothing is stored twice. Spam and entries in the trash are never sent, of uploads only the file names; single fields can be left out per form. All forms are off by default. Requires Gravity Forms.
-* **Traffic** — Counts the visitors of the site for the portal: page views, time on page, scroll depth, where visitors come from, and conversions (clicks on phone, email and WhatsApp links, sent Gravity Forms forms). A small script reports straight from the visitor's browser to the portal — no cookies, nothing stored in the browser, no load on your server, works with page caches. Needs only the portal address, not the API key. Off by default; logged-in editors and administrators are not counted.
+* **Traffic** — Counts the visitors of the site for the portal: page views, time on page, scroll depth, where visitors come from, and conversions (clicks on phone, email and WhatsApp links, sent Gravity Forms forms). The portal's script reports straight from the visitor's browser to the portal — no cookies, nothing stored in the browser, no load on your server, works with page caches. Needs only the portal address, not the API key. Off by default; logged-in editors and administrators are not counted.
 * **Heartbeat** — Reports the state of the WordPress installation to the portal, so the agency sees when something needs attention: versions of WordPress, PHP and the database, available updates, plugins and themes, search engine visibility, debug settings, whether WP-Cron runs, and the state of the other portal tools. Every hour and a minute after changes; "Send now" also tests the connection. No personal data. Off by default.
 
 Without an Olymp Portal account these tools have no use; the tools in the **Olymp Tools** menu work without it.
@@ -105,9 +105,10 @@ The Lead Tracking tool sends form entries to the Olymp Portal, the customer port
 
 The Traffic tool counts the visitors of the site in the Olymp Portal, the customer portal of the web agency Olymp Agency, so the site owner sees there which pages are read, how visitors find the site and which visits lead to an inquiry.
 
-* **What is sent:** while **Count the visitors of this site** is on under **Olymp Portal > Traffic**, a script on every page sends from the visitor's browser: the address of the page, the address of the page the visitor came from (referrer), the screen width and number of touch points, a random ID of the page view, and — when the visitor leaves the page or switches tabs — how long the page was visible and how far it was scrolled; for clicks on phone, email and WhatsApp links the link, for sent Gravity Forms forms the form title. Like every request from a browser, it also carries the visitor's IP address and user agent. The portal keeps of the page address only the path and the campaign parameters (utm_*), derives browser, operating system and approximate location (country, region, city) from IP address and user agent, and stores neither of them; visitors are counted by an identifier that changes daily. The script sets no cookies and stores nothing in the browser. Not sent for logged-in editors and administrators (unless enabled), in previews and in the Customizer.
-* **When:** on every page view, from the visitor's browser (navigator.sendBeacon), never from your server.
-* **Endpoint:** `{portal address}/api/olymp-tools/p` — the portal address you enter under **Olymp Portal > Settings**; nothing is sent while it is empty.
+* **What is loaded:** while **Count the visitors of this site** is on under **Olymp Portal > Traffic**, the visitor's browser loads the portal's traffic script on every page (the same script for all websites of the agency, maintained with the portal). Loading it carries the standard data of any web request (the visitor's IP address, user agent and the page address as referrer); the portal does not store it.
+* **What is sent:** the script sends from the visitor's browser: the address of the page, the address of the page the visitor came from (referrer), the screen width and number of touch points, a random ID of the page view, and — when the visitor leaves the page or switches tabs — how long the page was visible and how far it was scrolled; for clicks on phone, email and WhatsApp links the link, for sent Gravity Forms forms the form title. Like every request from a browser, it also carries the visitor's IP address and user agent. The portal keeps of the page address only the path and the campaign parameters (utm_*), derives browser, operating system and approximate location (country, region, city) from IP address and user agent, and stores neither of them; visitors are counted by an identifier that changes daily. The script sets no cookies and stores nothing in the browser. Not sent for logged-in editors and administrators (unless enabled), in previews and in the Customizer.
+* **When:** on every page view, from the visitor's browser, never from your server.
+* **Endpoints:** `{portal address}/api/olymp-tools/v1/olymp.js` (the script) and `{portal address}/api/olymp-tools/p` (its messages) — the portal address you enter under **Olymp Portal > Settings**; nothing is loaded or sent while it is empty.
 * **Provider:** Olymp Agency
 * **Terms of service:** [https://olympagency.com/agb/](https://olympagency.com/agb/)
 * **Privacy policy:** [https://olympagency.com/datenschutz/](https://olympagency.com/datenschutz/)
@@ -165,9 +166,13 @@ By the form's confirmation: a confirmation message appearing on the page (with o
 
 = Traffic counts fewer visitors with my caching plugin. Why? =
 
-Some optimization plugins delay all JavaScript until the visitor scrolls or clicks (e.g. "Delay JavaScript execution" in WP Rocket); visitors who leave without doing so are then never counted. Exclude the script `olymp-tools/tools/traffic/assets/traffic.js` from delaying — the Traffic page shows its full path.
+Some optimization plugins delay all JavaScript until the visitor scrolls or clicks (e.g. "Delay JavaScript execution" in WP Rocket); visitors who leave without doing so are then never counted. Exclude the script `/api/olymp-tools/v1/olymp.js` from delaying — the Traffic page shows its full address.
 
 == Changelog ==
+
+= 1.3.0 =
+* Traffic: the script now comes from the Olymp Portal instead of the plugin — the same script for all websites of the agency, so improvements arrive without a plugin update. The configuration (forms and thank-you pages) still comes from the plugin.
+* Traffic: messages are sent with `fetch` instead of `navigator.sendBeacon`, which widespread privacy filter lists block for every other website; visitors with such filters (e.g. uBlock Origin, Brave) are counted again.
 
 = 1.2.0 =
 * New admin menu **Olymp Portal** for customers of the web agency Olymp Agency: connect the site to the Olymp Portal with the portal address and API key under **Olymp Portal > Settings**. Without a portal account, nothing in this menu sends anything.
@@ -188,6 +193,9 @@ Some optimization plugins delay all JavaScript until the visitor scrolls or clic
 * Visitor Location: test IPs are previewed through a form on the tool's admin page; the `?test_ip=` override on the front end has been removed.
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Traffic loads its script from the Olymp Portal and also counts visitors with privacy filter lists. Settings are unchanged.
 
 = 1.2.0 =
 Adds the Olymp Portal menu with Lead Tracking, Traffic and Heartbeat for customers of Olymp Agency (all off by default). Existing tools and settings are unchanged.

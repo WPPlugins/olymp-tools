@@ -3,17 +3,22 @@
  * Olymp Portal tool: Traffic
  *
  * Counts the visitors of this site for the Olymp Portal, where the customer sees them on the page
- * "Traffic". A small script on every page (assets/traffic.js) reports page views, how long a page was
- * visible and how far it was scrolled, and conversions — clicks on phone, email and WhatsApp links, and
- * sent Gravity Forms forms — straight from the visitor's browser to the portal.
+ * "Traffic". The portal's traffic script on every page reports page views, how long a page was visible
+ * and how far it was scrolled, and conversions — clicks on phone, email and WhatsApp links, and sent
+ * Gravity Forms forms — straight from the visitor's browser to the portal.
  *
  * How it works
  * ------------
+ * The script comes from the portal ({portal address}/api/olymp-tools/v1/olymp.js, since 1.3.0; before,
+ * the plugin had its own copy): one script for all websites of the agency, kept up to date with the
+ * portal, so a fix needs no plugin release. This tool only puts it on the page, with the configuration
+ * only WordPress knows (script_config()).
+ *
  * No cookies, nothing stored in the visitor's browser, no request to this server: the script sends each
- * message with navigator.sendBeacon to POST /api/olymp-tools/p. The portal finds the website by the
- * page's domain, derives browser, operating system and approximate location, counts visitors by an
- * identifier that changes daily, and keeps neither IP address nor user agent. So only the portal
- * address of the settings is needed, not the API key, and page caches don't matter.
+ * message to POST /api/olymp-tools/p. The portal finds the website by the page's domain, derives browser,
+ * operating system and approximate location, counts visitors by an identifier that changes daily, and
+ * keeps neither IP address nor user agent. So only the portal address of the settings is needed, not the
+ * API key, and page caches don't matter.
  *
  * Forms: a confirmation message is recognized on the page by Gravity Forms' markup; for confirmations
  * that open a thank-you page on this site the script gets the list "page → form" (script_config()).
@@ -43,7 +48,8 @@ class Olymp_Tool_Traffic implements Olymp_Tool {
     /** Portal endpoint. A neutral name: ad blockers block paths like /collect or /track. */
     const ENDPOINT = '/api/olymp-tools/p';
 
-    const ASSET_VERSION = '1.0.0';
+    /** The portal's traffic script. /v1/ changes only in ways that keep working on every site. */
+    const SCRIPT = '/api/olymp-tools/v1/olymp.js';
 
     /** Gravity Forms actions after which forms or confirmations may have changed. */
     const FORM_CHANGES = array(
@@ -94,7 +100,7 @@ class Olymp_Tool_Traffic implements Olymp_Tool {
         $settings_url = Olymp_Tool_Portal_Settings::page_url();
         $gf_active    = class_exists( 'GFAPI' );
         $forms        = $this->form_conversions();
-        $script_path  = wp_parse_url( plugins_url( 'assets/traffic.js', __FILE__ ), PHP_URL_PATH );
+        $script_url   = $portal_url . self::SCRIPT;
 
         include __DIR__ . '/traffic-page.php';
     }
@@ -135,8 +141,9 @@ class Olymp_Tool_Traffic implements Olymp_Tool {
     // ── Front end ─────────────────────────────────────────────────────────────
 
     /**
-     * Put the script on the page (deferred, in the footer) with its configuration, while the tool is on
-     * and the portal address is set. Not in previews, the Customizer, or for the site's editors.
+     * Put the portal's script on the page (deferred, in the footer) with its configuration, while the tool
+     * is on and the portal address is set. Not in previews, the Customizer, or for the site's editors.
+     * The version is fixed to that of /v1/: the portal decides how long browsers keep the script.
      */
     public function enqueue_script() {
         $settings   = $this->get_settings();
@@ -151,9 +158,9 @@ class Olymp_Tool_Traffic implements Olymp_Tool {
 
         wp_enqueue_script(
             'olymp-tools-traffic',
-            plugins_url( 'assets/traffic.js', __FILE__ ),
+            $portal_url . self::SCRIPT,
             array(),
-            self::ASSET_VERSION,
+            '1',
             array(
                 'in_footer' => true,
                 'strategy'  => 'defer',
@@ -306,7 +313,7 @@ class Olymp_Tool_Traffic implements Olymp_Tool {
         $content = '<p class="privacy-policy-tutorial">'
             . esc_html__( 'Olymp Tools counts the visitors of this site for the Olymp Portal of the web agency Olymp Agency (Olymp Portal > Traffic). It sets no cookies and stores nothing in the visitor\'s browser.', 'olymp-tools' )
             . '</p><p><strong class="privacy-policy-tutorial">' . esc_html__( 'Suggested text:', 'olymp-tools' ) . ' </strong>'
-            . esc_html__( 'To see which pages are read and how visitors find us, a script on every page of this website sends the following to the customer portal of our web agency, Olymp Agency, which processes this data on our behalf: the page viewed, the website you came from, campaign parameters in the address (e.g. utm_source), the screen width, how long the page was visible and how far you scrolled, and clicks on phone, email and WhatsApp links and sent forms. No cookies are set and nothing is stored on your device. Your IP address and the identification of your browser are only used to determine your approximate location (country, region, city), the type of browser and operating system, and an identifier that changes every day, so that the page views of one day can be counted as one visit; they are not stored, and once the day is over the identifier can no longer be traced back to you.', 'olymp-tools' )
+            . esc_html__( 'To see which pages are read and how visitors find us, every page of this website loads a script from the customer portal of our web agency, Olymp Agency, which processes this data on our behalf. The script sends the following to the portal: the page viewed, the website you came from, campaign parameters in the address (e.g. utm_source), the screen width, how long the page was visible and how far you scrolled, and clicks on phone, email and WhatsApp links and sent forms. No cookies are set and nothing is stored on your device. Your IP address and the identification of your browser are only used to determine your approximate location (country, region, city), the type of browser and operating system, and an identifier that changes every day, so that the page views of one day can be counted as one visit; they are not stored, and once the day is over the identifier can no longer be traced back to you.', 'olymp-tools' )
             . '</p>';
 
         wp_add_privacy_policy_content( 'Olymp Tools (Traffic)', wp_kses_post( $content ) );
