@@ -4,7 +4,7 @@ Tags: google tag manager, consent mode, google reviews, geolocation, ai disclosu
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -106,7 +106,7 @@ The Lead Tracking tool sends form entries to the Olymp Portal, the customer port
 The Traffic tool counts the visitors of the site in the Olymp Portal, the customer portal of the web agency Olymp Agency, so the site owner sees there which pages are read, how visitors find the site and which visits lead to an inquiry.
 
 * **What is loaded:** while **Count the visitors of this site** is on under **Olymp Portal > Traffic**, the visitor's browser loads the portal's traffic script on every page (the same script for all websites of the agency, maintained with the portal). Loading it carries the standard data of any web request (the visitor's IP address, user agent and the page address as referrer); the portal does not store it.
-* **What is sent:** the script sends from the visitor's browser: the address of the page, the address of the page the visitor came from (referrer), the screen width and number of touch points, a random ID of the page view, and — when the visitor leaves the page or switches tabs — how long the page was visible and how far it was scrolled; for clicks on phone, email and WhatsApp links the link, for sent Gravity Forms forms the form title. Like every request from a browser, it also carries the visitor's IP address and user agent. The portal keeps of the page address only the path and the campaign parameters (utm_*), derives browser, operating system and approximate location (country, region, city) from IP address and user agent, and stores neither of them; visitors are counted by an identifier that changes daily. The script sets no cookies and stores nothing in the browser. Not sent for logged-in editors and administrators (unless enabled), in previews and in the Customizer.
+* **What is sent:** the script sends from the visitor's browser: the address of the page and whether it was found (its HTTP status), the address of the page the visitor came from (referrer), the screen width and number of touch points, a random ID of the page view, and — when the visitor leaves the page or switches tabs — how long the page was visible and how far it was scrolled; for clicks on phone, email and WhatsApp links the link, for sent Gravity Forms forms the form title. Like every request from a browser, it also carries the visitor's IP address and user agent. The portal keeps of the page address the path and the campaign parameters (utm_*), and the parameters of the address for 90 days to find faulty links, with values that could identify a person (e.g. email addresses) removed before they are stored; it derives browser, operating system and approximate location (country, region, city) from IP address and user agent, and stores neither of them; visitors are counted by an identifier that changes daily. The script sets no cookies and stores nothing in the browser. Not sent for logged-in editors and administrators (unless enabled), in previews and in the Customizer.
 * **When:** on every page view, from the visitor's browser, never from your server.
 * **Endpoints:** `{portal address}/api/olymp-tools/v1/olymp.js` (the script) and `{portal address}/api/olymp-tools/p` (its messages) — the portal address you enter under **Olymp Portal > Settings**; nothing is loaded or sent while it is empty.
 * **Provider:** Olymp Agency
@@ -170,6 +170,9 @@ Some optimization plugins delay all JavaScript until the visitor scrolls or clic
 
 == Changelog ==
 
+= 1.4.1 =
+* Traffic: the suggested privacy policy text and the description of the external service now say that the Olymp Portal keeps the parameters of the page address for 90 days (values that could identify a visitor, e.g. email addresses, removed) and whether the page was found. The plugin itself works as before.
+
 = 1.4.0 =
 * The Heartbeat tool is now called Inside check, as in the Olymp Portal, where its counterpart is the portal's outside check of the website. It reports to the portal's new address `/api/olymp-tools/inside-check`. Settings, the last report and the hourly schedule are carried over on the first page load after the update.
 
@@ -196,6 +199,9 @@ Some optimization plugins delay all JavaScript until the visitor scrolls or clic
 * Visitor Location: test IPs are previewed through a form on the tool's admin page; the `?test_ip=` override on the front end has been removed.
 
 == Upgrade Notice ==
+
+= 1.4.1 =
+Traffic: updated privacy policy text — the Olymp Portal keeps the parameters of the page address for 90 days. Settings are unchanged.
 
 = 1.4.0 =
 Heartbeat is now called Inside check and reports to the portal's new address. Settings are carried over.
