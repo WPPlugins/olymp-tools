@@ -2,9 +2,9 @@
 Contributors: olympagency
 Tags: google tag manager, consent mode, google reviews, geolocation, ai disclosure
 Requires at least: 5.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,7 +49,7 @@ The consent part only reads the banner plugin's consent cookies in the visitor's
 
 * **Lead Tracking** — Sends the entries of the Gravity Forms forms you select to the portal, where they appear as leads and can be marked as won or lost. Every hour the entries of the last 7 days are sent; "Sync now" sends everything from a chosen date, e.g. to transfer older entries once. The portal skips entries it already has, so nothing is stored twice. Spam and entries in the trash are never sent, of uploads only the file names; single fields can be left out per form. All forms are off by default. Requires Gravity Forms.
 * **Traffic** — Counts the visitors of the site for the portal: page views, time on page, scroll depth, where visitors come from, and conversions (clicks on phone, email and WhatsApp links, sent Gravity Forms forms). The portal's script reports straight from the visitor's browser to the portal — no cookies, nothing stored in the browser, no load on your server, works with page caches. Needs only the portal address, not the API key. Off by default; logged-in editors and administrators are not counted.
-* **Heartbeat** — Reports the state of the WordPress installation to the portal, so the agency sees when something needs attention: versions of WordPress, PHP and the database, available updates, plugins and themes, search engine visibility, debug settings, whether WP-Cron runs, and the state of the other portal tools. Every hour and a minute after changes; "Send now" also tests the connection. No personal data. Off by default.
+* **Inside check** — Reports the state of the WordPress installation to the portal, so the agency sees when something needs attention: versions of WordPress, PHP and the database, available updates, plugins and themes, search engine visibility, debug settings, whether WP-Cron runs, and the state of the other portal tools. Every hour and a minute after changes; "Send now" also tests the connection. No personal data. Off by default. Called Heartbeat up to version 1.3.0.
 
 Without an Olymp Portal account these tools have no use; the tools in the **Olymp Tools** menu work without it.
 
@@ -113,13 +113,13 @@ The Traffic tool counts the visitors of the site in the Olymp Portal, the custom
 * **Terms of service:** [https://olympagency.com/agb/](https://olympagency.com/agb/)
 * **Privacy policy:** [https://olympagency.com/datenschutz/](https://olympagency.com/datenschutz/)
 
-= Olymp Portal (Heartbeat tool) =
+= Olymp Portal (Inside check tool) =
 
-The Heartbeat tool reports the state of the WordPress installation to the Olymp Portal, the customer portal of the web agency Olymp Agency, so the agency sees there when the site needs maintenance.
+The Inside check tool reports the state of the WordPress installation to the Olymp Portal, the customer portal of the web agency Olymp Agency, so the agency sees there when the site needs maintenance.
 
-* **What is sent:** while **Report the state of this site to the Olymp Portal** is on under **Olymp Portal > Heartbeat**: the site's address (home URL) and WordPress address; the WordPress version and available update, language, time zone, search engine visibility, permalink structure, the debug and file editing settings, when the oldest pending WP-Cron event was due and how many are due, and the number of administrators; every installed plugin and theme with name, version, whether it is active, available update and whether it is updated automatically, must-use plugins and drop-ins by name; PHP and database version, web server software and memory limits; the version of Olymp Tools and the state of its Lead Tracking (number of forms selected, time and result of the last sync) and Traffic tools (on or off). Each request also carries the API key entered under **Olymp Portal > Settings**, along with the standard data of any HTTP request made by your server (its IP address and the WordPress user agent). No user names, email addresses or content are sent.
+* **What is sent:** while **Report the state of this site to the Olymp Portal** is on under **Olymp Portal > Inside check**: the site's address (home URL) and WordPress address; the WordPress version and available update, language, time zone, search engine visibility, permalink structure, the debug and file editing settings, when the oldest pending WP-Cron event was due and how many are due, and the number of administrators; every installed plugin and theme with name, version, whether it is active, available update and whether it is updated automatically, must-use plugins and drop-ins by name; PHP and database version, web server software and memory limits; the version of Olymp Tools and the state of its Lead Tracking (number of forms selected, time and result of the last sync) and Traffic tools (on or off). Each request also carries the API key entered under **Olymp Portal > Settings**, along with the standard data of any HTTP request made by your server (its IP address and the WordPress user agent). No user names, email addresses or content are sent.
 * **When:** only from your server, never from the visitor's browser — once an hour, a minute after updates, activated, deactivated or deleted plugins, another theme or changed search engine visibility or permalinks, when the tool is switched on, and when you click **Send now**. Switched off, nothing is sent.
-* **Endpoint:** `{portal address}/api/olymp-tools/heartbeat` — the portal address you enter under **Olymp Portal > Settings**; nothing is sent while address or API key is empty.
+* **Endpoint:** `{portal address}/api/olymp-tools/inside-check` — the portal address you enter under **Olymp Portal > Settings**; nothing is sent while address or API key is empty.
 * **Provider:** Olymp Agency
 * **Terms of service:** [https://olympagency.com/agb/](https://olympagency.com/agb/)
 * **Privacy policy:** [https://olympagency.com/datenschutz/](https://olympagency.com/datenschutz/)
@@ -154,7 +154,7 @@ Only if Complianz is the selected consent source. Without Complianz the consent 
 
 = What is the Olymp Portal menu? =
 
-The tools in the **Olymp Portal** menu send data to the customer portal of the web agency Olymp Agency and need an API key from the agency. If you are not a customer of Olymp Agency, ignore this menu — nothing is sent unless the portal address is set and a tool is switched on (Lead Tracking: the key and at least one form; Traffic: **Count the visitors of this site**; Heartbeat: the key and **Report the state of this site to the Olymp Portal**).
+The tools in the **Olymp Portal** menu send data to the customer portal of the web agency Olymp Agency and need an API key from the agency. If you are not a customer of Olymp Agency, ignore this menu — nothing is sent unless the portal address is set and a tool is switched on (Lead Tracking: the key and at least one form; Traffic: **Count the visitors of this site**; Inside check: the key and **Report the state of this site to the Olymp Portal**).
 
 = Which form plugins does Lead Tracking support? =
 
@@ -169,6 +169,9 @@ By the form's confirmation: a confirmation message appearing on the page (with o
 Some optimization plugins delay all JavaScript until the visitor scrolls or clicks (e.g. "Delay JavaScript execution" in WP Rocket); visitors who leave without doing so are then never counted. Exclude the script `/api/olymp-tools/v1/olymp.js` from delaying — the Traffic page shows its full address.
 
 == Changelog ==
+
+= 1.4.0 =
+* The Heartbeat tool is now called Inside check, as in the Olymp Portal, where its counterpart is the portal's outside check of the website. It reports to the portal's new address `/api/olymp-tools/inside-check`. Settings, the last report and the hourly schedule are carried over on the first page load after the update.
 
 = 1.3.0 =
 * Traffic: the script now comes from the Olymp Portal instead of the plugin — the same script for all websites of the agency, so improvements arrive without a plugin update. The configuration (forms and thank-you pages) still comes from the plugin.
@@ -193,6 +196,9 @@ Some optimization plugins delay all JavaScript until the visitor scrolls or clic
 * Visitor Location: test IPs are previewed through a form on the tool's admin page; the `?test_ip=` override on the front end has been removed.
 
 == Upgrade Notice ==
+
+= 1.4.0 =
+Heartbeat is now called Inside check and reports to the portal's new address. Settings are carried over.
 
 = 1.3.0 =
 Traffic loads its script from the Olymp Portal and also counts visitors with privacy filter lists. Settings are unchanged.

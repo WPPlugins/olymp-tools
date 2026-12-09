@@ -1,32 +1,32 @@
 /**
- * Heartbeat — "Send now" button
+ * Inside check — "Send now" button
  *
  * Sends a report through the tool's AJAX action and shows the portal's answer, then reloads so the
  * status table shows the report. Relies on the shared `olympTools` object (ajaxUrl, nonce) and on
- * `olympHeartbeat` (action, strings).
+ * `olympInsideCheck` (action, strings).
  */
 (function ($) {
     'use strict';
 
     $(function () {
-        $('#olymp-heartbeat-send-button').on('click', function () {
+        $('#olymp-inside-check-send-button').on('click', function () {
             var $btn    = $(this);
-            var $status = $('#olymp-heartbeat-send-status');
+            var $status = $('#olymp-inside-check-send-status');
 
             $btn.prop('disabled', true);
-            $status.removeClass('is-success is-error').text(olympHeartbeat.sending);
+            $status.removeClass('is-success is-error').text(olympInsideCheck.sending);
 
             $.post(olympTools.ajaxUrl, {
-                action: olympHeartbeat.action,
+                action: olympInsideCheck.action,
                 nonce:  olympTools.nonce
             })
                 .done(function (resp) {
-                    var message = (resp && resp.data && resp.data.message) || olympHeartbeat.failed;
+                    var message = (resp && resp.data && resp.data.message) || olympInsideCheck.failed;
                     $status.addClass(resp && resp.success ? 'is-success' : 'is-error').text(message);
                     setTimeout(function () { window.location.reload(); }, 2500);
                 })
                 .fail(function () {
-                    $status.addClass('is-error').text(olympHeartbeat.failed);
+                    $status.addClass('is-error').text(olympInsideCheck.failed);
                 })
                 .always(function () {
                     $btn.prop('disabled', false);

@@ -1,15 +1,18 @@
 <?php
 /**
- * Olymp Portal tool: Heartbeat
+ * Olymp Portal tool: Inside check
  *
- * Reports the state of this WordPress installation to the Olymp Portal, where Olymp Agency sees it on the
- * page "Website-Zustand": versions of WordPress, PHP and the database, available updates, plugins and
- * themes with their versions, settings that matter (search engine visibility, debug output, permalinks),
- * whether WP-Cron runs, and the state of the other portal tools.
+ * Reports the state of this WordPress installation to the Olymp Portal, where Olymp Agency sees it under
+ * "Websites" in the column "Innenprüfung": versions of WordPress, PHP and the database, available updates,
+ * plugins and themes with their versions, settings that matter (search engine visibility, debug output,
+ * permalinks), whether WP-Cron runs, and the state of the other portal tools. Its counterpart is the
+ * portal's outside check ("Außenprüfung"), which requests the website from outside like a visitor.
+ *
+ * Up to version 1.3.0 this tool was called "Heartbeat"; take_over_heartbeat() carries its settings over.
  *
  * How it works
  * ------------
- * One report goes to POST /api/olymp-tools/heartbeat with the API key of the portal settings: every hour
+ * One report goes to POST /api/olymp-tools/inside-check with the API key of the portal settings: every hour
  * (WP-Cron), a minute after a change (updates, plugins activated or deactivated, another theme, search
  * engine visibility, portal settings), when switched on and on "Send now". Each report replaces the
  * previous one in the portal; the portal identifies the installation by the customer of the key and this
@@ -27,30 +30,38 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-class Olymp_Tool_Heartbeat implements Olymp_Tool {
+class Olymp_Tool_Inside_Check implements Olymp_Tool {
 
     /*
      * Naming convention: every identifier this tool owns carries the prefix
-     * "olymp_tools_heartbeat" (or "olymp-tools-heartbeat" / "olympHeartbeat").
+     * "olymp_tools_inside_check" (or "olymp-tools-inside-check" / "olympInsideCheck").
      */
 
     /** Option: tool settings (see get_settings()). */
-    const OPT_SETTINGS = 'olymp_tools_heartbeat_settings';
+    const OPT_SETTINGS = 'olymp_tools_inside_check_settings';
 
     /** Option: result of the last report (see send()). */
-    const OPT_LAST_REPORT = 'olymp_tools_heartbeat_last_report';
+    const OPT_LAST_REPORT = 'olymp_tools_inside_check_last_report';
 
     /** WP-Cron hook of the hourly report. Also cleared on plugin deactivation (olymp-tools.php). */
-    const CRON_HOOK = 'olymp_tools_heartbeat';
+    const CRON_HOOK = 'olymp_tools_inside_check';
 
     /** WP-Cron hook of the report a minute after a change (several changes in a row send one report). */
-    const SOON_HOOK = 'olymp_tools_heartbeat_soon';
+    const SOON_HOOK = 'olymp_tools_inside_check_soon';
 
     /** AJAX action of the "Send now" button. */
-    const AJAX_SEND = 'olymp_tools_heartbeat_send_now';
+    const AJAX_SEND = 'olymp_tools_inside_check_send_now';
 
     /** Portal endpoint. */
-    const ENDPOINT = '/api/olymp-tools/heartbeat';
+    const ENDPOINT = '/api/olymp-tools/inside-check';
+
+    /** Options and WP-Cron hooks of the tool up to version 1.3.0, when it was called "Heartbeat". */
+    const HEARTBEAT_OPTIONS   = array(
+        'olymp_tools_heartbeat_settings'    => self::OPT_SETTINGS,
+        'olymp_tools_heartbeat_last_report' => self::OPT_LAST_REPORT,
+    );
+    const HEARTBEAT_CRON_HOOK = 'olymp_tools_heartbeat';
+    const HEARTBEAT_SOON_HOOK = 'olymp_tools_heartbeat_soon';
 
     /** Format of the report; the portal reads older formats too. */
     const REPORT_VERSION = 1;
@@ -72,15 +83,15 @@ class Olymp_Tool_Heartbeat implements Olymp_Tool {
     // ── Olymp_Tool contract ───────────────────────────────────────────────────
 
     public function get_id() {
-        return 'heartbeat';
+        return 'inside-check';
     }
 
     public function get_menu_label() {
-        return __( 'Heartbeat', 'olymp-tools' );
+        return __( 'Inside check', 'olymp-tools' );
     }
 
     public function get_page_title() {
-        return __( 'Heartbeat', 'olymp-tools' );
+        return __( 'Inside check', 'olymp-tools' );
     }
 
     public function init() {
@@ -113,7 +124,7 @@ class Olymp_Tool_Heartbeat implements Olymp_Tool {
         $next_report  = wp_next_scheduled( self::CRON_HOOK );
         $home_url     = home_url();
 
-        include __DIR__ . '/heartbeat-page.php';
+        include __DIR__ . '/inside-check-page.php';
     }
 
     /**
@@ -130,10 +141,10 @@ class Olymp_Tool_Heartbeat implements Olymp_Tool {
         $this->update_schedule();
 
         if ( ! $enabled ) {
-            return array( 'message' => __( 'Heartbeat switched off. Nothing is sent any more.', 'olymp-tools' ) );
+            return array( 'message' => __( 'Inside check switched off. Nothing is sent any more.', 'olymp-tools' ) );
         }
         if ( $was_enabled || null === Olymp_Tool_Portal_Settings::get_connection() ) {
-            return array( 'message' => __( 'Heartbeat settings saved.', 'olymp-tools' ) );
+            return array( 'message' => __( 'Inside check settings saved.', 'olymp-tools' ) );
         }
 
         return array( 'message' => $this->describe_result( $this->send( 'enabled' ) ) );
@@ -183,6 +194,36 @@ class Olymp_Tool_Heartbeat implements Olymp_Tool {
     }
 
     /**
+     * Once after the update from 1.3.0 or older, when this tool was called "Heartbeat": its settings and last
+     * report move to the new option names, its hourly report to the new hook at the same time, and a report
+     * goes out a minute later so the portal soon sees the new version. Runs on the first request after the
+     * update (olymp_tools_init()), not on admin_init: sites update automatically, often without anyone
+     * opening the admin. Running it again changes nothing.
+     */
+    public static function take_over_heartbeat() {
+        foreach ( self::HEARTBEAT_OPTIONS as $old => $new ) {
+            $value = get_option( $old, null );
+            if ( null === $value ) {
+                continue;
+            }
+            if ( null === get_option( $new, null ) ) {
+                update_option( $new, $value, self::OPT_LAST_REPORT === $new ? false : null );
+            }
+            delete_option( $old );
+        }
+
+        $next = wp_next_scheduled( self::HEARTBEAT_CRON_HOOK );
+        wp_clear_scheduled_hook( self::HEARTBEAT_CRON_HOOK );
+        wp_clear_scheduled_hook( self::HEARTBEAT_SOON_HOOK );
+        if ( $next && ! wp_next_scheduled( self::CRON_HOOK ) ) {
+            wp_schedule_event( $next, 'hourly', self::CRON_HOOK );
+        }
+        if ( $next && ! wp_next_scheduled( self::SOON_HOOK ) ) {
+            wp_schedule_single_event( time() + MINUTE_IN_SECONDS, self::SOON_HOOK );
+        }
+    }
+
+    /**
      * After a change: report a minute later, once for several changes in a row (e.g. a bulk update). Not
      * when this plugin itself is being deactivated or deleted – then nothing is sent any more.
      *
@@ -221,7 +262,7 @@ class Olymp_Tool_Heartbeat implements Olymp_Tool {
             wp_send_json_error( array( 'message' => __( 'Unauthorized', 'olymp-tools' ) ), 403 );
         }
         if ( ! $this->is_active() ) {
-            wp_send_json_error( array( 'message' => __( 'Switch the heartbeat on and set up the portal connection first.', 'olymp-tools' ) ) );
+            wp_send_json_error( array( 'message' => __( 'Switch the inside check on and set up the portal connection first.', 'olymp-tools' ) ) );
         }
 
         $result = $this->send( 'manual' );
@@ -490,14 +531,14 @@ class Olymp_Tool_Heartbeat implements Olymp_Tool {
         }
 
         wp_enqueue_script(
-            'olymp-tools-heartbeat',
-            plugins_url( 'assets/heartbeat.js', __FILE__ ),
+            'olymp-tools-inside-check',
+            plugins_url( 'assets/inside-check.js', __FILE__ ),
             array( 'jquery', 'olymp-tools' ),
             self::ASSET_VERSION,
             true
         );
 
-        wp_localize_script( 'olymp-tools-heartbeat', 'olympHeartbeat', array(
+        wp_localize_script( 'olymp-tools-inside-check', 'olympInsideCheck', array(
             'action'  => self::AJAX_SEND,
             'sending' => __( 'Sending…', 'olymp-tools' ),
             'failed'  => __( 'Sending failed.', 'olymp-tools' ),

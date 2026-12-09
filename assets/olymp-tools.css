@@ -62,9 +62,9 @@
 }
 .olymp-tools-traffic-warning { color: #996800; }
 
-.olymp-tools-heartbeat-list {
+.olymp-tools-inside-check-list {
     list-style: disc;
     margin-left: 18px;
     max-width: 960px;
 }
-.olymp-tools-heartbeat-problem { color: #d63638; }
+.olymp-tools-inside-check-problem { color: #d63638; }
