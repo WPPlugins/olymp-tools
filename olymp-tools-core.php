@@ -321,12 +321,5 @@ function olymp_tools_init() {
     $olymp_portal->register( new Olymp_Tool_Inside_Check() );
     $olymp_portal->init();
 
-    // Once on the first request of a new version (the option is autoloaded, so the check costs nothing):
-    // carry over what the update renamed.
-    if ( OLYMP_TOOLS_VERSION !== get_option( 'olymp_tools_version' ) ) {
-        Olymp_Tool_Inside_Check::take_over_heartbeat();
-        update_option( 'olymp_tools_version', OLYMP_TOOLS_VERSION, true );
-    }
-
     return $olymp_tools;
 }

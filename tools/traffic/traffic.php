@@ -80,6 +80,7 @@ class Olymp_Tool_Traffic implements Olymp_Tool {
 
     public function init() {
         add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_script' ) );
+        add_filter( 'sgo_javascript_combine_exclude_ids', array( $this, 'exclude_from_combining' ) );
 
         foreach ( self::FORM_CHANGES as $action ) {
             add_action( $action, array( $this, 'forget_forms' ) );
@@ -167,6 +168,23 @@ class Olymp_Tool_Traffic implements Olymp_Tool {
             )
         );
         wp_add_inline_script( 'olymp-tools-traffic', 'window.olympTraffic = ' . wp_json_encode( $this->script_config( $portal_url ) ) . ';', 'before' );
+    }
+
+    /**
+     * Keep the script and its configuration out of the file SiteGround Speed Optimizer makes with "Combine
+     * JavaScript Files". It copies them in there, where the copy goes stale until the file is made again, and
+     * the portal's outside check no longer finds the script on the page. The optimizer's own exclusion list
+     * applies only to scripts from this site, so this filter on the elements' IDs: the script and the
+     * configuration before it.
+     *
+     * @param mixed $ids IDs of the script elements not to combine.
+     * @return array
+     */
+    public function exclude_from_combining( $ids ) {
+        $ids   = is_array( $ids ) ? $ids : array();
+        $ids[] = 'olymp-tools-traffic-js-before';
+        $ids[] = 'olymp-tools-traffic-js';
+        return $ids;
     }
 
     /**

@@ -4,7 +4,7 @@ Tags: google tag manager, consent mode, google reviews, geolocation, ai disclosu
 Requires at least: 5.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.1
+Stable tag: 1.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -170,6 +170,10 @@ Some optimization plugins delay all JavaScript until the visitor scrolls or clic
 
 == Changelog ==
 
+= 1.4.2 =
+* Traffic: SiteGround Speed Optimizer no longer copies the script and its configuration into its combined JavaScript file ("Combine JavaScript Files"). There the copy went stale, and the Olymp Portal could not find the script on the page.
+* Inside check: the one-time carry-over of the Heartbeat settings (1.4.0) is removed. When updating from 1.3.0 or older, switch Inside check on again under **Olymp Portal > Inside check**.
+
 = 1.4.1 =
 * Traffic: the suggested privacy policy text and the description of the external service now say that the Olymp Portal keeps the parameters of the page address for 90 days (values that could identify a visitor, e.g. email addresses, removed) and whether the page was found. The plugin itself works as before.
 
@@ -199,6 +203,9 @@ Some optimization plugins delay all JavaScript until the visitor scrolls or clic
 * Visitor Location: test IPs are previewed through a form on the tool's admin page; the `?test_ip=` override on the front end has been removed.
 
 == Upgrade Notice ==
+
+= 1.4.2 =
+Traffic works with "Combine JavaScript Files" of SiteGround Speed Optimizer. From 1.3.0 or older: switch Inside check on again.
 
 = 1.4.1 =
 Traffic: updated privacy policy text — the Olymp Portal keeps the parameters of the page address for 90 days. Settings are unchanged.

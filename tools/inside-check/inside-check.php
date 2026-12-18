@@ -8,7 +8,7 @@
  * permalinks), whether WP-Cron runs, and the state of the other portal tools. Its counterpart is the
  * portal's outside check ("Außenprüfung"), which requests the website from outside like a visitor.
  *
- * Up to version 1.3.0 this tool was called "Heartbeat"; take_over_heartbeat() carries its settings over.
+ * Up to version 1.3.0 this tool was called "Heartbeat".
  *
  * How it works
  * ------------
@@ -54,14 +54,6 @@ class Olymp_Tool_Inside_Check implements Olymp_Tool {
 
     /** Portal endpoint. */
     const ENDPOINT = '/api/olymp-tools/inside-check';
-
-    /** Options and WP-Cron hooks of the tool up to version 1.3.0, when it was called "Heartbeat". */
-    const HEARTBEAT_OPTIONS   = array(
-        'olymp_tools_heartbeat_settings'    => self::OPT_SETTINGS,
-        'olymp_tools_heartbeat_last_report' => self::OPT_LAST_REPORT,
-    );
-    const HEARTBEAT_CRON_HOOK = 'olymp_tools_heartbeat';
-    const HEARTBEAT_SOON_HOOK = 'olymp_tools_heartbeat_soon';
 
     /** Format of the report; the portal reads older formats too. */
     const REPORT_VERSION = 1;
@@ -190,36 +182,6 @@ class Olymp_Tool_Inside_Check implements Olymp_Tool {
             if ( wp_next_scheduled( self::SOON_HOOK ) ) {
                 wp_clear_scheduled_hook( self::SOON_HOOK );
             }
-        }
-    }
-
-    /**
-     * Once after the update from 1.3.0 or older, when this tool was called "Heartbeat": its settings and last
-     * report move to the new option names, its hourly report to the new hook at the same time, and a report
-     * goes out a minute later so the portal soon sees the new version. Runs on the first request after the
-     * update (olymp_tools_init()), not on admin_init: sites update automatically, often without anyone
-     * opening the admin. Running it again changes nothing.
-     */
-    public static function take_over_heartbeat() {
-        foreach ( self::HEARTBEAT_OPTIONS as $old => $new ) {
-            $value = get_option( $old, null );
-            if ( null === $value ) {
-                continue;
-            }
-            if ( null === get_option( $new, null ) ) {
-                update_option( $new, $value, self::OPT_LAST_REPORT === $new ? false : null );
-            }
-            delete_option( $old );
-        }
-
-        $next = wp_next_scheduled( self::HEARTBEAT_CRON_HOOK );
-        wp_clear_scheduled_hook( self::HEARTBEAT_CRON_HOOK );
-        wp_clear_scheduled_hook( self::HEARTBEAT_SOON_HOOK );
-        if ( $next && ! wp_next_scheduled( self::CRON_HOOK ) ) {
-            wp_schedule_event( $next, 'hourly', self::CRON_HOOK );
-        }
-        if ( $next && ! wp_next_scheduled( self::SOON_HOOK ) ) {
-            wp_schedule_single_event( time() + MINUTE_IN_SECONDS, self::SOON_HOOK );
         }
     }
 
